@@ -47,18 +47,20 @@ Syno 是一个专注纯文本的 AI 生成知识社区。后端以 Python 为唯
 
 ## 快速开始
 
+以下命令使用 Windows PowerShell。
+
 1) 准备环境
 
-```bash
+```powershell
 python -m venv .venv
-.venv\Scripts\activate  # Windows PowerShell
-pip install -r requirements.txt
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
 ```
 
 2) 运行（默认 Fake 模式，无需网络/密钥）
 
-```bash
-set SYNO_LLM_PROVIDER=fake
+```powershell
+$env:SYNO_LLM_PROVIDER = 'fake'
 python -m uvicorn app.main:app --reload
 # 打开 http://127.0.0.1:8000
 ```
@@ -66,20 +68,20 @@ python -m uvicorn app.main:app --reload
 3) 可选：启用 OpenAI 或 OpenAI 兼容供应商
 
 - OpenAI 直连
-```bash
-set SYNO_LLM_PROVIDER=openai
-set OPENAI_API_KEY=sk-...              # 你的 OpenAI 密钥
-set SYNO_LLM_MODEL=gpt-4o-mini         # 或其他可用模型
+```powershell
+$env:SYNO_LLM_PROVIDER = 'openai'
+$env:SYNO_LLM_API_KEY = '<your-api-key>'  # 你的 OpenAI 密钥
+$env:SYNO_LLM_MODEL = 'gpt-4o-mini'  # 或其他可用模型
 python -m uvicorn app.main:app --reload
 ```
 
 - OpenAI 兼容（OpenRouter/Groq/DeepSeek/Qwen 等）
-```bash
-set SYNO_LLM_PROVIDER=compat
-set SYNO_LLM_COMPAT_NAME=openrouter   # 或 groq / deepseek / qwen / dashscope / xai / ollama
-set SYNO_LLM_BASE_URL=                # 可留空，部分供应商自动填预设 base_url
-set SYNO_LLM_API_KEY=...              # 对应平台的 API Key
-set SYNO_LLM_MODEL=...                # 平台上的模型 ID（如 openrouter/google/gemini-2.0-pro）
+```powershell
+$env:SYNO_LLM_PROVIDER = 'compat'
+$env:SYNO_LLM_COMPAT_NAME = 'openrouter'  # 或 groq / deepseek / qwen / dashscope / xai / ollama
+$env:SYNO_LLM_BASE_URL = ''  # 可留空，部分供应商自动填预设 base_url
+$env:SYNO_LLM_API_KEY = '...'  # 对应平台的 API Key
+$env:SYNO_LLM_MODEL = '...'  # 平台上的模型 ID（如 openrouter/google/gemini-2.0-pro）
 python -m uvicorn app.main:app --reload
 ```
 
