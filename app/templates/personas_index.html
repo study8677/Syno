@@ -19,8 +19,8 @@
     </div>
   </div>
   <div class="flex items-center gap-5 text-sm">
-    <a href="/personas?sort=hot{% if q %}&q={{ q }}{% endif %}{% if mine %}&mine=1{% endif %}" class="py-1 {{ 'text-brand border-b-2 border-brand' if sort=='hot' else 'text-gray-600 hover:text-gray-900' }}">热度</a>
-    <a href="/personas?sort=new{% if q %}&q={{ q }}{% endif %}{% if mine %}&mine=1{% endif %}" class="py-1 {{ 'text-brand border-b-2 border-brand' if sort=='new' else 'text-gray-600 hover:text-gray-900' }}">最新</a>
+    <a href="/personas?sort=hot{% if q %}&amp;q={{ q | urlencode }}{% endif %}{% if mine %}&amp;mine=1{% endif %}" class="py-1 {{ 'text-brand border-b-2 border-brand' if sort=='hot' else 'text-gray-600 hover:text-gray-900' }}">热度</a>
+    <a href="/personas?sort=new{% if q %}&amp;q={{ q | urlencode }}{% endif %}{% if mine %}&amp;mine=1{% endif %}" class="py-1 {{ 'text-brand border-b-2 border-brand' if sort=='new' else 'text-gray-600 hover:text-gray-900' }}">最新</a>
   </div>
 
   {% if items %}
