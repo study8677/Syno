@@ -1,4 +1,4 @@
-﻿import os
+import os
 from datetime import datetime
 from pathlib import Path
 
@@ -11,6 +11,7 @@ from .db import init_db
 from .auth import get_current_user, hash_password, verify_password, require_admin
 from .db import get_session
 from .models import User, Question, Answer, Vote, VoteTarget, Comment, Persona, PersonaHub
+from sqlalchemy import func
 from sqlalchemy.orm import Session
 from fastapi import BackgroundTasks
 from .services.generate import (
@@ -57,11 +58,16 @@ def create_app() -> FastAPI:
         qs = db.query(Question).order_by(Question.created_at.desc()).limit(200).all()
         if sort == "hot":
             # compute a lightweight heat: question votes + answer votes + #answers
-            q_scores = {
-                q.id: sum(v for (v,) in db.query(Vote.value).filter(Vote.target_type == VoteTarget.question, Vote.target_id == q.id).all())
-                for q in qs
-            }
-            ans = db.query(Answer).filter(Answer.question_id.in_([q.id for q in qs])).all()
+            question_ids = [q.id for q in qs]
+            q_scores = {}
+            if question_ids:
+                q_scores = dict(
+                    db.query(Vote.target_id, func.sum(Vote.value))
+                    .filter(Vote.target_type == VoteTarget.question, Vote.target_id.in_(question_ids))
+                    .group_by(Vote.target_id)
+                    .all()
+                )
+            ans = db.query(Answer).filter(Answer.question_id.in_(question_ids)).all()
             a_by_q: dict[int, list[Answer]] = {}
             for a in ans:
                 a_by_q.setdefault(a.question_id, []).append(a)
@@ -78,8 +84,7 @@ def create_app() -> FastAPI:
         else:
             qs_sorted = qs[:50]
         return templates.TemplateResponse(
-            "index.html",
-            {"request": request, "questions": qs_sorted, "user": user},
+            request=request, name="index.html", context={"questions": qs_sorted, "user": user},
         )
 
     # --- Persona hub ---
