@@ -143,7 +143,7 @@ def create_app() -> FastAPI:
         pname = (name or (src.name if src else "鎴戠殑浜烘牸")).strip()[:50]
         pprompt = (prompt or (src.prompt if src else (user.prompt_preset or ""))).strip()
         if not pprompt:
-            pprompt = "锛堢┖锛?
+            pprompt = "（空）"
         hub = PersonaHub(source_user_id=user.id, name=pname, prompt=pprompt)
         db.add(hub)
         db.commit()
@@ -310,15 +310,15 @@ def create_app() -> FastAPI:
     async def ai_settings_test(request: Request, user=Depends(get_current_user)):
         # quick round-trip test
         override_cfg = request.session.get("llm_cfg")
-        title = "Syno 杩炴帴鎬ф祴璇?
-        content = "璇疯緭鍑轰竴娈典笉瓒呰繃30瀛楃殑涓枃鐭彞锛岃瘉鏄庢帴鍙ｅ彲鐢ㄣ€?
+        title = "Syno 连接性测试"
+        content = "请输出一段不超过30字的中文短句，证明接口可用。"
         from .services.llm import LLMClient, config_from_dict
         client = LLMClient(config_from_dict(override_cfg))
         try:
-            text = await client.generate_answer("娴嬭瘯鍛?, title, content)
+            text = await client.generate_answer("测试员", title, content)
             ok = True
         except Exception as e:
-            text = f"璋冪敤澶辫触锛歿e}"
+            text = f"调用失败：{e}"
             ok = False
         cfg = {**(override_cfg or {}), "api_key": ""}
         return templates.TemplateResponse("ai_settings.html", {"request": request, "cfg": cfg, "has_key": bool((override_cfg or {}).get("api_key")), "user": user, "test_result": text, "test_ok": ok})
