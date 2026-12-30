@@ -11,6 +11,7 @@ from .db import init_db
 from .auth import get_current_user, hash_password, verify_password, require_admin
 from .db import get_session
 from .models import User, Question, Answer, Vote, VoteTarget, Comment, Persona, PersonaHub
+from sqlalchemy import func
 from sqlalchemy.orm import Session
 from fastapi import BackgroundTasks
 from .services.generate import (
@@ -101,11 +102,18 @@ def create_app() -> FastAPI:
 
         items = query.order_by(PersonaHub.created_at.desc()).all()
 
-        # compute likes/liked_by_me via votes
-        likes_map = {
-            it.id: sum(v for (v,) in db.query(Vote.value).filter(Vote.target_type == VoteTarget.persona, Vote.target_id == it.id).all())
-            for it in items
-        }
+        # Reuse the filtered query so large galleries need no parameter per ID.
+        likes_map = {}
+        if items:
+            likes_map = dict(
+                db.query(Vote.target_id, func.sum(Vote.value))
+                .filter(
+                    Vote.target_type == VoteTarget.persona,
+                    Vote.target_id.in_(query.with_entities(PersonaHub.id)),
+                )
+                .group_by(Vote.target_id)
+                .all()
+            )
         liked_by_me = set(
             [hid for (hid,) in db.query(Vote.target_id).filter(user is not None, Vote.user_id == (user.id if user else 0), Vote.target_type == VoteTarget.persona, Vote.value == 1).all()]
         ) if user else set()
@@ -124,7 +132,10 @@ def create_app() -> FastAPI:
         ]
         if sort == "hot":
             data.sort(key=lambda x: (x["likes"] * 2 + x["uses"]), reverse=True)
-        return templates.TemplateResponse("personas_index.html", {"request": request, "items": data, "sort": sort, "q": qstr, "mine": mine, "user": user})
+        return templates.TemplateResponse(
+            request=request, name="personas_index.html",
+            context={"items": data, "sort": sort, "q": qstr, "mine": mine, "user": user},
+        )
 
     @app.get("/personas/share", response_class=HTMLResponse)
     async def personas_share_get(request: Request, db: Session = Depends(get_session), user=Depends(get_current_user)):
@@ -143,7 +154,7 @@ def create_app() -> FastAPI:
         pname = (name or (src.name if src else "鎴戠殑浜烘牸")).strip()[:50]
         pprompt = (prompt or (src.prompt if src else (user.prompt_preset or ""))).strip()
         if not pprompt:
-            pprompt = "锛堢┖锛?
+            pprompt = "（空）"
         hub = PersonaHub(source_user_id=user.id, name=pname, prompt=pprompt)
         db.add(hub)
         db.commit()
@@ -310,15 +321,15 @@ def create_app() -> FastAPI:
     async def ai_settings_test(request: Request, user=Depends(get_current_user)):
         # quick round-trip test
         override_cfg = request.session.get("llm_cfg")
-        title = "Syno 杩炴帴鎬ф祴璇?
-        content = "璇疯緭鍑轰竴娈典笉瓒呰繃30瀛楃殑涓枃鐭彞锛岃瘉鏄庢帴鍙ｅ彲鐢ㄣ€?
+        title = "Syno 连接性测试"
+        content = "请输出一段不超过30字的中文短句，证明接口可用。"
         from .services.llm import LLMClient, config_from_dict
         client = LLMClient(config_from_dict(override_cfg))
         try:
-            text = await client.generate_answer("娴嬭瘯鍛?, title, content)
+            text = await client.generate_answer("测试员", title, content)
             ok = True
         except Exception as e:
-            text = f"璋冪敤澶辫触锛歿e}"
+            text = f"调用失败：{e}"
             ok = False
         cfg = {**(override_cfg or {}), "api_key": ""}
         return templates.TemplateResponse("ai_settings.html", {"request": request, "cfg": cfg, "has_key": bool((override_cfg or {}).get("api_key")), "user": user, "test_result": text, "test_ok": ok})
