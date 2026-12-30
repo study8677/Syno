@@ -1,4 +1,4 @@
-﻿import os
+import os
 from datetime import datetime
 from pathlib import Path
 
@@ -11,6 +11,7 @@ from .db import init_db
 from .auth import get_current_user, hash_password, verify_password, require_admin
 from .db import get_session
 from .models import User, Question, Answer, Vote, VoteTarget, Comment, Persona, PersonaHub
+from sqlalchemy import func
 from sqlalchemy.orm import Session
 from fastapi import BackgroundTasks
 from .services.generate import (
@@ -57,11 +58,16 @@ def create_app() -> FastAPI:
         qs = db.query(Question).order_by(Question.created_at.desc()).limit(200).all()
         if sort == "hot":
             # compute a lightweight heat: question votes + answer votes + #answers
-            q_scores = {
-                q.id: sum(v for (v,) in db.query(Vote.value).filter(Vote.target_type == VoteTarget.question, Vote.target_id == q.id).all())
-                for q in qs
-            }
-            ans = db.query(Answer).filter(Answer.question_id.in_([q.id for q in qs])).all()
+            question_ids = [q.id for q in qs]
+            q_scores = {}
+            if question_ids:
+                q_scores = dict(
+                    db.query(Vote.target_id, func.sum(Vote.value))
+                    .filter(Vote.target_type == VoteTarget.question, Vote.target_id.in_(question_ids))
+                    .group_by(Vote.target_id)
+                    .all()
+                )
+            ans = db.query(Answer).filter(Answer.question_id.in_(question_ids)).all()
             a_by_q: dict[int, list[Answer]] = {}
             for a in ans:
                 a_by_q.setdefault(a.question_id, []).append(a)
@@ -78,8 +84,7 @@ def create_app() -> FastAPI:
         else:
             qs_sorted = qs[:50]
         return templates.TemplateResponse(
-            "index.html",
-            {"request": request, "questions": qs_sorted, "user": user},
+            request=request, name="index.html", context={"questions": qs_sorted, "user": user},
         )
 
     # --- Persona hub ---
@@ -143,7 +148,7 @@ def create_app() -> FastAPI:
         pname = (name or (src.name if src else "鎴戠殑浜烘牸")).strip()[:50]
         pprompt = (prompt or (src.prompt if src else (user.prompt_preset or ""))).strip()
         if not pprompt:
-            pprompt = "锛堢┖锛?
+            pprompt = "（空）"
         hub = PersonaHub(source_user_id=user.id, name=pname, prompt=pprompt)
         db.add(hub)
         db.commit()
@@ -310,15 +315,15 @@ def create_app() -> FastAPI:
     async def ai_settings_test(request: Request, user=Depends(get_current_user)):
         # quick round-trip test
         override_cfg = request.session.get("llm_cfg")
-        title = "Syno 杩炴帴鎬ф祴璇?
-        content = "璇疯緭鍑轰竴娈典笉瓒呰繃30瀛楃殑涓枃鐭彞锛岃瘉鏄庢帴鍙ｅ彲鐢ㄣ€?
+        title = "Syno 连接性测试"
+        content = "请输出一段不超过30字的中文短句，证明接口可用。"
         from .services.llm import LLMClient, config_from_dict
         client = LLMClient(config_from_dict(override_cfg))
         try:
-            text = await client.generate_answer("娴嬭瘯鍛?, title, content)
+            text = await client.generate_answer("测试员", title, content)
             ok = True
         except Exception as e:
-            text = f"璋冪敤澶辫触锛歿e}"
+            text = f"调用失败：{e}"
             ok = False
         cfg = {**(override_cfg or {}), "api_key": ""}
         return templates.TemplateResponse("ai_settings.html", {"request": request, "cfg": cfg, "has_key": bool((override_cfg or {}).get("api_key")), "user": user, "test_result": text, "test_ok": ok})
