@@ -46,6 +46,11 @@
         </article>
       {% endfor %}
     </div>
+  {% elif q or mine %}
+    <div class="rounded-xl border border-gray-200 bg-white p-6 text-gray-600">
+      没有符合当前筛选条件的人格。
+      <a href="/personas?sort={{ sort }}" class="text-brand underline">清除筛选</a>
+    </div>
   {% else %}
     <div class="rounded-xl border border-gray-200 bg-white p-6 text-gray-600">还没有公开人格，去分享一个吧。</div>
   {% endif %}
