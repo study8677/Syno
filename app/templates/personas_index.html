@@ -41,7 +41,7 @@
             <form method="post" action="/personas/{{ it.id }}/use">
               <button class="px-3 py-1.5 rounded-full bg-brand text-white hover:bg-brand2 text-sm" type="submit">一键使用</button>
             </form>
-            <button class="px-3 py-1.5 rounded-full border border-gray-300 bg-white hover:bg-gray-50 text-sm" onclick="navigator.clipboard.writeText(this.dataset.t)||0" data-t="{{ it.prompt | replace('\n', '\\n') }}">复制提示词</button>
+            <button class="px-3 py-1.5 rounded-full border border-gray-300 bg-white hover:bg-gray-50 text-sm" onclick="navigator.clipboard.writeText(this.dataset.t)||0" data-t="{{ it.prompt }}">复制提示词</button>
           </div>
         </article>
       {% endfor %}
