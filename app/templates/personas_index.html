@@ -2,13 +2,13 @@
 {% block title %}人格广场 · Syno{% endblock %}
 {% block content %}
 <section class="col-span-12 md:col-span-8 space-y-4">
-  <div class="flex items-center justify-between">
+  <div class="flex flex-col gap-2 md:flex-row md:flex-wrap md:items-center md:justify-between">
     <h1 class="text-2xl font-semibold">人格广场</h1>
-    <div class="flex items-center gap-2">
-      <form method="get" action="/personas" class="hidden md:flex items-center gap-2">
+    <div class="flex w-full min-w-0 flex-col items-start gap-2 whitespace-nowrap md:w-auto md:flex-row md:items-center">
+      <form method="get" action="/personas" class="flex w-full min-w-0 flex-wrap items-center justify-start gap-2 md:w-auto md:flex-nowrap">
         <input type="hidden" name="sort" value="{{ sort }}" />
-        <input name="q" value="{{ q or '' }}" class="w-56 rounded-full border border-gray-200 bg-gray-100 px-3 py-2 text-sm focus:border-brand" placeholder="搜索名称/提示词" />
-        <label class="text-sm text-gray-600 flex items-center gap-1"><input type="checkbox" name="mine" value="1" {% if mine %}checked{% endif %}/> 只看我的</label>
+        <input name="q" value="{{ q or '' }}" aria-label="搜索名称/提示词" class="w-full min-w-0 rounded-full border border-gray-200 bg-gray-100 px-3 py-2 text-sm focus:border-brand md:w-56" placeholder="搜索名称/提示词" />
+        <label class="text-sm text-gray-600 flex items-center gap-1"><input type="checkbox" class="w-auto" name="mine" value="1" {% if mine %}checked{% endif %}/> 只看我的</label>
         <button class="px-3 py-2 rounded-full border border-gray-200 bg-white hover:bg-gray-50 text-sm" type="submit">筛选</button>
       </form>
       {% if user %}
