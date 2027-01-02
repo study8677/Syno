@@ -12,9 +12,28 @@
   </script>
   <style>
     .container-narrow { max-width: 1000px; }
+    .skip-link {
+      position: absolute;
+      left: 1rem;
+      top: 0.5rem;
+      z-index: 50;
+      padding: 0.5rem 1rem;
+      background: #1059a8;
+      color: #ffffff;
+      border-radius: 0.375rem;
+      font-weight: 600;
+      transform: translateY(-250%);
+    }
+    .skip-link:focus {
+      transform: translateY(0);
+    }
+    #main-content {
+      scroll-margin-top: 9rem;
+    }
   </style>
 </head>
 <body class="min-h-screen bg-gray-50 text-gray-900">
+  <a href="#main-content" class="skip-link">跳转到主要内容</a>
   <header class="border-b bg-white sticky top-0 z-30">
     <div class="mx-auto container-narrow px-4 py-3 grid grid-cols-12 gap-4 items-center">
       <div class="col-span-2 flex items-center gap-3">
@@ -56,7 +75,7 @@
       </div>
     </div>
   </header>
-  <main class="mx-auto container-narrow px-4 py-6 grid grid-cols-12 gap-6">
+  <main id="main-content" tabindex="-1" class="mx-auto container-narrow px-4 py-6 grid grid-cols-12 gap-6">
     {% block content %}{% endblock %}
   </main>
   <footer class="mx-auto container-narrow px-4 py-10 text-sm text-gray-500">
