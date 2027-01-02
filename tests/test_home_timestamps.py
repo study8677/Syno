@@ -20,7 +20,8 @@ class HomeTimestampTest(unittest.TestCase):
         self.assertIn('<time datetime="2026-12-31T16:30:00Z">2026-12-31 16:30 UTC</time>', html)
         self.assertLess(html.index('/q/2'), html.index('/q/1'))
         empty = env.get_template('index.html').render(questions=[], request=request, user=None)
-        self.assertIn('/ask', empty)
+        self.assertIn('还没有内容，去<a class="text-brand" href="/ask">提一个问题</a>吧。', empty)
+        self.assertNotIn('<time ', empty)
 
 
 if __name__ == '__main__':
